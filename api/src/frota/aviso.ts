@@ -227,24 +227,18 @@ export function textoFimForaDaCerca(nome: string, saiuEm: Date, fim: FimForaDaCe
 
 export const ACOLHIMENTOS_APP = "https://acolhimentos.mnrs.com.br/";
 
-/** "Fulano + Beltrano" (dupla no Plantões) → "Dr(a). *Fulano* e Dr(a). *Beltrano*". */
-function chamada(medico: string | null, codigo: string): string {
-    const nomes = (medico ?? "").split(/\s*\+\s*/).map((n) => n.replace(/[*_~`]/g, "").trim()).filter(Boolean);
-    if (!nomes.length) return `Médico(a) da *${codigo}*`;
-    return nomes.map((n) => `Dr(a). *${n}*`).join(" e ");
-}
-
-/** Até 3 linhas (pedido de 03/12/2026: a cobrança era prolixa). */
+/**
+ * Só o essencial (pedido de 03/12/2026): quem, hospital, hora que chegou,
+ * "não notificou ainda" e o link. Sem nome do médico, a viatura faz as vezes.
+ */
 export function textoCobranca(
     d: Pick<DadosAviso, "nome" | "hospitalNome" | "entrada">,
     medico: string | null,
-    agora: Date,
+    _agora: Date,
 ): string {
-    return (
-        `🚨 *${d.nome}* presa n${artigo(d.hospitalNome)} *${d.hospitalNome}* há *${min(d.entrada, agora)} min* ` +
-        `(chegou ${hhmm(d.entrada)}), sem registro no Acolhimentos.\n` +
-        `${chamada(medico, d.nome)}, registre a demora no app, por favor 🙏\n${ACOLHIMENTOS_APP}`
-    );
+    const nomes = (medico ?? "").split(/\s*\+\s*/).map((n) => n.replace(/[*_~`]/g, "").trim()).filter(Boolean);
+    const quem = nomes.length ? nomes.map((n) => `*${n}*`).join(" e ") : `*${d.nome}*`;
+    return `🚨 ${quem} · ${d.hospitalNome} desde ${hhmm(d.entrada)} · não notificou ainda\n${ACOLHIMENTOS_APP}`;
 }
 
 // ── Balanço da virada (07h/19h) no grupo SAMU-Salvador (pelo Tom) ──

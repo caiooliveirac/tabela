@@ -5,26 +5,16 @@ import { baseOcupada, textoBaseOcupada, textoCobranca, textoFimForaDaCerca, text
 const t = (hhmm: string) => new Date(`2026-10-01T${hhmm}:00-03:00`);
 const d = { nome: "SM01", hospitalNome: "HGE", entrada: t("14:00") };
 
-test("cobrança chama o médico pelo nome, com link do Acolhimentos (formatação do WhatsApp)", () => {
+test("cobrança: nome, hospital, hora que chegou, 'não notificou ainda' e o link", () => {
     const s = textoCobranca(d, "Fulano", t("14:45"));
-    assert.match(s, /\*SM01\* presa no \*HGE\* há \*45 min\* \(chegou 14:00\)/);
-    assert.match(s, /Dr\(a\)\. \*Fulano\*, registre a demora no app/);
-    assert.match(s, /https:\/\/acolhimentos\.mnrs\.com\.br\//);
-    assert.doesNotMatch(s, /<b>/);
-    assert.ok(s.split("\n").length <= 3, s);
-    assert.doesNotMatch(s, /maca/i);
+    assert.equal(s, "🚨 *Fulano* · HGE desde 14:00 · não notificou ainda\nhttps://acolhimentos.mnrs.com.br/");
 });
 
-test("dupla do Plantões vira dois nomes; sem nome, chama o médico da viatura", () => {
-    assert.match(textoCobranca(d, "Fulano + Beltrano", t("14:45")), /Dr\(a\)\. \*Fulano\* e Dr\(a\)\. \*Beltrano\*/);
-    assert.match(textoCobranca(d, null, t("14:45")), /Médico\(a\) da \*SM01\*/);
-    assert.match(textoCobranca(d, "  ", t("14:45")), /Médico\(a\) da \*SM01\*/);
-});
-
-test("UPA leva artigo feminino; asterisco no nome não quebra o negrito", () => {
-    const s = textoCobranca({ ...d, hospitalNome: "UPA Barris" }, "Ana *Maria*", t("14:50"));
-    assert.match(s, /presa na \*UPA Barris\* há \*50 min\*/);
-    assert.match(s, /Dr\(a\)\. \*Ana Maria\*/);
+test("dupla do Plantões vira dois nomes; sem nome, a viatura; asterisco no nome não quebra o negrito", () => {
+    assert.match(textoCobranca(d, "Fulano + Beltrano", t("14:45")), /^🚨 \*Fulano\* e \*Beltrano\* · HGE/);
+    assert.match(textoCobranca(d, null, t("14:45")), /^🚨 \*SM01\* · HGE desde 14:00/);
+    assert.match(textoCobranca(d, "  ", t("14:45")), /^🚨 \*SM01\*/);
+    assert.match(textoCobranca({ ...d, hospitalNome: "UPA Barris" }, "Ana *Maria*", t("14:50")), /\*Ana Maria\* · UPA Barris/);
 });
 
 test("balanço em até 3 linhas: total, pior caso, hospital que mais reteve e quantos sem registro", async () => {
