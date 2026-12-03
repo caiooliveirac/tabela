@@ -234,6 +234,7 @@ function chamada(medico: string | null, codigo: string): string {
     return nomes.map((n) => `Dr(a). *${n}*`).join(" e ");
 }
 
+/** Até 3 linhas (pedido de 03/12/2026: a cobrança era prolixa). */
 export function textoCobranca(
     d: Pick<DadosAviso, "nome" | "hospitalNome" | "entrada">,
     medico: string | null,
@@ -241,9 +242,8 @@ export function textoCobranca(
 ): string {
     return (
         `🚨 *${d.nome}* presa n${artigo(d.hospitalNome)} *${d.hospitalNome}* há *${min(d.entrada, agora)} min* ` +
-        `(chegou ${hhmm(d.entrada)}), sem registro no Acolhimentos.\n\n` +
-        `${chamada(medico, d.nome)}, por favor abra o aplicativo e registre a demora para acolher o paciente — ` +
-        `é assim que a denúncia chega a quem pode resolver.\n${ACOLHIMENTOS_APP}`
+        `(chegou ${hhmm(d.entrada)}), sem registro no Acolhimentos.\n` +
+        `${chamada(medico, d.nome)}, registre a demora no app, por favor 🙏\n${ACOLHIMENTOS_APP}`
     );
 }
 
@@ -280,41 +280,34 @@ function plantaoQueVirou(agora: Date): string {
     return diurno ? `plantão diurno · ${dia}` : `plantão noturno · ${dia}`;
 }
 
-/** Hospitais com mais viaturas retidas primeiro; dentro, a maior espera primeiro. */
+/**
+ * Até 3 linhas (pedido de 03/12/2026: o balanço tinha 40–50 linhas, uma por
+ * viatura, e a lista nominal de quem não registrou). Fica o número, o pior
+ * caso e o hospital que mais reteve; o detalhe está no painel e no app. Cada
+ * médico já foi cobrado pelo nome na hora (textoCobranca) — aqui não se repete.
+ */
 export function textoBalanco(retidas: Retida[], o: { agora: Date; conferido: boolean; alertaMin: number }): string {
-    const titulo = `🏥 *Retenção de ambulâncias · ${plantaoQueVirou(o.agora)}*`;
+    const titulo = `🏥 *Retenção · ${plantaoQueVirou(o.agora)}*`;
     if (!retidas.length) {
-        return `${titulo}\n\n✅ Nenhuma viatura ficou ${o.alertaMin} min ou mais parada em hospital neste plantão.`;
+        return `${titulo}: ✅ nenhuma viatura ficou ${o.alertaMin} min ou mais parada em hospital.`;
     }
-    const porHospital = new Map<string, Retida[]>();
-    for (const r of retidas) porHospital.set(r.hospital, [...(porHospital.get(r.hospital) ?? []), r]);
-    const total = (rs: Retida[]) => rs.reduce((s, r) => s + r.minutos, 0);
-    const blocos = [...porHospital.entries()]
-        .sort((a, b) => b[1].length - a[1].length || total(b[1]) - total(a[1]))
-        .map(([hospital, rs]) => {
-            const linhas = [...rs]
-                .sort((a, b) => b.minutos - a.minutos)
-                .map((r) => `• ${r.codigo}${r.tipo ? ` (${r.tipo})` : ""} · *${duracaoTexto(r.minutos)}*${r.presa ? " ⏳ ainda presa" : ""}`);
-            const n = rs.length === 1 ? "1 viatura" : `${rs.length} viaturas`;
-            return `*${hospital}* — ${n}\n${linhas.join("\n")}`;
-        });
-    let texto = `${titulo}\n_viaturas ${o.alertaMin} min ou mais paradas em hospital_\n\n${blocos.join("\n\n")}`;
-
-    const semRegistro = retidas.filter((r) => r.semRegistro);
-    if (o.conferido && semRegistro.length) {
-        const linhas = semRegistro
-            .sort((a, b) => b.minutos - a.minutos)
-            .map((r) => {
-                const nomes = (r.medico ?? "").split(/\s*\+\s*/).map((n) => n.replace(/[*_~`]/g, "").trim()).filter(Boolean);
-                const quem = nomes.length ? ` — ${nomes.map((n) => `Dr(a). *${n}*`).join(" e ")}` : "";
-                return `• ${r.codigo} no ${r.hospital} (${duracaoTexto(r.minutos)})${quem}`;
-            });
-        texto +=
-            `\n\n📝 *Ainda sem registro no Acolhimentos:*\n${linhas.join("\n")}\n\n` +
-            `Colegas, quando puderem, registrem no app os tempos e os motivos da retenção — ` +
-            `é o registro de vocês que vira prova para cobrar a solução. Obrigado! 🙏\n${ACOLHIMENTOS_APP}`;
+    const porHospital = new Map<string, number>();
+    for (const r of retidas) porHospital.set(r.hospital, (porHospital.get(r.hospital) ?? 0) + 1);
+    const n = retidas.length === 1 ? "1 viatura" : `${retidas.length} viaturas`;
+    const h = porHospital.size === 1 ? "1 hospital" : `${porHospital.size} hospitais`;
+    const pior = [...retidas].sort((a, b) => b.minutos - a.minutos)[0];
+    const [topo, qtd] = [...porHospital.entries()].sort((a, b) => b[1] - a[1])[0];
+    const presas = retidas.filter((r) => r.presa).length;
+    const linhas = [
+        `${titulo}: ${n} com ${o.alertaMin}+ min em ${h}${presas ? ` (${presas} ainda presa${presas > 1 ? "s" : ""})` : ""}`,
+        `Pior: *${pior.codigo}* no ${pior.hospital}, ${duracaoTexto(pior.minutos)}` +
+            (qtd > 1 ? ` · mais retenção: ${topo} (${qtd})` : ""),
+    ];
+    const semRegistro = retidas.filter((r) => r.semRegistro).length;
+    if (o.conferido && semRegistro) {
+        linhas.push(`📝 ${semRegistro} sem registro no Acolhimentos — registrem quando puderem 🙏 ${ACOLHIMENTOS_APP}`);
     } else if (o.conferido && retidas.some((r) => r.tipo === "USA")) {
-        texto += `\n\n✅ Todas as USAs retidas registraram no Acolhimentos. Obrigado!`;
+        linhas.push(`✅ Todas as USAs retidas registraram no Acolhimentos. Obrigado!`);
     }
-    return texto;
+    return linhas.join("\n");
 }

@@ -8,10 +8,10 @@ const d = { nome: "SM01", hospitalNome: "HGE", entrada: t("14:00") };
 test("cobrança chama o médico pelo nome, com link do Acolhimentos (formatação do WhatsApp)", () => {
     const s = textoCobranca(d, "Fulano", t("14:45"));
     assert.match(s, /\*SM01\* presa no \*HGE\* há \*45 min\* \(chegou 14:00\)/);
-    assert.match(s, /Dr\(a\)\. \*Fulano\*, por favor abra o aplicativo/);
+    assert.match(s, /Dr\(a\)\. \*Fulano\*, registre a demora no app/);
     assert.match(s, /https:\/\/acolhimentos\.mnrs\.com\.br\//);
     assert.doesNotMatch(s, /<b>/);
-    assert.match(s, /registre a demora para acolher o paciente/);
+    assert.ok(s.split("\n").length <= 3, s);
     assert.doesNotMatch(s, /maca/i);
 });
 
@@ -27,7 +27,7 @@ test("UPA leva artigo feminino; asterisco no nome não quebra o negrito", () => 
     assert.match(s, /Dr\(a\)\. \*Ana Maria\*/);
 });
 
-test("balanço agrupa por hospital, pior primeiro, e convida quem não registrou", async () => {
+test("balanço em até 3 linhas: total, pior caso, hospital que mais reteve e quantos sem registro", async () => {
     const { textoBalanco } = await import("./aviso.js");
     const r = (codigo: string, hospital: string, minutos: number, extra = {}) => ({
         codigo, tipo: "USA", hospital, minutos, presa: false, semRegistro: false, medico: null, ...extra,
@@ -41,16 +41,17 @@ test("balanço agrupa por hospital, pior primeiro, e convida quem não registrou
         ],
         { agora: t("07:00"), conferido: true, alertaMin: 40 },
     );
-    assert.match(s, /plantão noturno · qua 30\/09/);
-    assert.ok(s.indexOf("*HGE* — 3 viaturas") < s.indexOf("*Roberto Santos* — 1 viatura"));
-    assert.match(s, /• SM01 \(USA\) · \*2h10\*\n• CB02 \(USA\) · \*1h35\* ⏳ ainda presa\n• IT30 \(USB\) · \*50 min\*/);
-    assert.match(s, /• SM01 no HGE \(2h10\) — Dr\(a\)\. \*Fulano\* e Dr\(a\)\. \*Beltrano\*/);
+    assert.match(s, /plantão noturno · qua 30\/09\*: 4 viaturas com 40\+ min em 2 hospitais \(1 ainda presa\)/);
+    assert.match(s, /Pior: \*PR03\* no Roberto Santos, 5h00 · mais retenção: HGE \(3\)/);
+    assert.match(s, /📝 1 sem registro no Acolhimentos/);
     assert.match(s, /acolhimentos\.mnrs\.com\.br/);
+    assert.ok(s.split("\n").length <= 3, s);
+    assert.doesNotMatch(s, /Fulano/, "o nome já foi cobrado na hora; o balanço não repete");
 });
 
 test("balanço: diurno às 19h, plantão limpo, e sem convite quando o Acolhimentos não respondeu", async () => {
     const { textoBalanco } = await import("./aviso.js");
-    assert.match(textoBalanco([], { agora: t("19:00"), conferido: true, alertaMin: 40 }), /plantão diurno · qui 01\/10[\s\S]*Nenhuma viatura/);
+    assert.match(textoBalanco([], { agora: t("19:00"), conferido: true, alertaMin: 40 }), /plantão diurno · qui 01\/10[\s\S]*nenhuma viatura/);
     const s = textoBalanco(
         [{ codigo: "SM01", tipo: "USA", hospital: "HGE", minutos: 60, presa: false, semRegistro: true, medico: null }],
         { agora: t("19:00"), conferido: false, alertaMin: 40 },
