@@ -50,6 +50,7 @@ import {
 import { agregarHistorico, diaBahia, type Historico } from "./historico.js";
 import { montarRetencao, type Retencao } from "./retencao.js";
 import { ateSegundaOrdemAgora, ErroAtivacao, ORIGENS_ATIVACAO, type Ativacao, type OrigemAtivacao, esquemaAtivar } from "./ativacoes.js";
+import { compactarOcorrencias, type LinhaOcorrenciaViatura, type OcorrenciaDaViatura } from "./ocorrencias-viatura.js";
 import type { z } from "zod";
 
 const TOKEN = process.env.SAMUMAIS_TOKEN || "";
@@ -1633,6 +1634,21 @@ export async function historicoFrota(dias: number, agora = new Date()): Promise<
  * Cada parada de 10+ min fora da base entre `de` e `ate` (retencao.ts), para
  * a tela de análise da chefia. Lê o banco na hora.
  */
+/**
+ * Ocorrências de cada viatura entre `de` e `ate` (só horários; ver
+ * ocorrencias-viatura.ts). Lê o banco na hora.
+ */
+export async function ocorrenciasPorViatura(de: Date, ate: Date): Promise<OcorrenciaDaViatura[]> {
+    const linhas = await consultar(sql`
+        SELECT o.chave, COALESCE(o.abertura, o.primeira_vez) AS abertura, o.primeira_vez, o.ultima_vez,
+               (SELECT min(s.em) FROM frota_ocorrencia_status s
+                 WHERE s.ocorrencia_id = o.id AND s.status LIKE 'DISPON%'
+                   AND s.em >= COALESCE(o.abertura, o.primeira_vez)) AS livre
+        FROM frota_ocorrencias o
+        WHERE o.ultima_vez >= ${de.toISOString()} AND o.primeira_vez < ${ate.toISOString()}`);
+    return compactarOcorrencias(linhas as unknown as LinhaOcorrenciaViatura[]);
+}
+
 export async function retencaoFrota(de: Date, ate: Date, agora = new Date()): Promise<Retencao & { ativo: boolean }> {
     if (!TOKEN) return { ativo: false, ...montarRetencao([], locais, descreverChave, de, ate, agora) };
     const linhas = await consultar(sql`

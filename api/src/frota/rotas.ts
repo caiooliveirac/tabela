@@ -3,7 +3,7 @@ import { Router, type Response } from "express";
 import { z } from "zod";
 import {
     adesaoDenuncias, alertasRecentes, balancoPlantao, cobrancasPendentes, ativarViatura, desativarViatura, detalheViatura, diagnostico, encerrarAtivacao, listarAtivacoes, historicoFrota, informarMotivo, linhaDoTempo, listarDesativacoes, painelAtual, reativarViatura, retencaoFrota,
-    registrarOcorrencias,
+    ocorrenciasPorViatura, registrarOcorrencias,
 } from "./coletor.js";
 import { ErroDesativacao, esquemaDesativar, esquemaMotivo, esquemaReativar } from "./desativacoes.js";
 import { ErroAtivacao, esquemaAtivar, esquemaEncerrar } from "./ativacoes.js";
@@ -229,6 +229,23 @@ router.get("/retencao", async (req, res) => {
     } catch (e) {
         console.error("[frota] retenção:", e);
         res.status(500).json({ error: "retenção indisponível" });
+    }
+});
+
+// Ocorrências por viatura (só horários), mesmo período e teto da /retencao.
+// Quem lê, pela porta local: o plantões → pódio "Preso na ocorrência" do Escalas.
+router.get("/ocorrencias-por-viatura", async (req, res) => {
+    const DIA = 86_400_000;
+    const dia = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? Date.parse(`${v}T03:00:00Z`) : NaN);
+    const agora = Date.now();
+    const ate = Number.isFinite(dia(req.query.ate)) ? Math.min(dia(req.query.ate) + DIA, agora) : agora;
+    const de = Number.isFinite(dia(req.query.de)) ? dia(req.query.de) : ate - 30 * DIA;
+    if (!(de < ate) || ate - de > 184 * DIA) return res.status(400).json({ error: "período inválido (até 184 dias)" });
+    try {
+        res.json({ ocorrencias: await ocorrenciasPorViatura(new Date(de), new Date(ate)) });
+    } catch (e) {
+        console.error("[frota] ocorrências por viatura:", (e as Error).message);
+        res.status(503).json({ error: "ocorrências indisponíveis" });
     }
 });
 
