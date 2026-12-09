@@ -1642,7 +1642,8 @@ export async function ocorrenciasPorViatura(de: Date, ate: Date): Promise<Ocorre
     const linhas = await consultar(sql`
         SELECT o.chave, COALESCE(o.abertura, o.primeira_vez) AS abertura, o.primeira_vez, o.ultima_vez,
                (SELECT min(s.em) FROM frota_ocorrencia_status s
-                 WHERE s.ocorrencia_id = o.id AND s.status LIKE 'DISPON%') AS livre
+                 WHERE s.ocorrencia_id = o.id AND s.status LIKE 'DISPON%'
+                   AND s.em >= COALESCE(o.abertura, o.primeira_vez)) AS livre
         FROM frota_ocorrencias o
         WHERE o.ultima_vez >= ${de.toISOString()} AND o.primeira_vez < ${ate.toISOString()}`);
     return compactarOcorrencias(linhas as unknown as LinhaOcorrenciaViatura[]);
