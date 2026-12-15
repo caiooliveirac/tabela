@@ -43,12 +43,12 @@ const createSchema = z.object({
     unitName: z.string().trim().min(1, "Nome da unidade obrigatório").max(160),
     until: z.string().min(1, "Prazo obrigatório"),
     autor: realName("Nome da chefia"),
-    pin: z.string().min(1, "PIN obrigatório"),
+    pin: z.string().optional(), // ausente só vale com o chefe da 2031 (pinDispensado)
 });
 
 const removeSchema = z.object({
     removidoPor: realName("Nome da chefia"),
-    pin: z.string().min(1, "PIN obrigatório"),
+    pin: z.string().optional(), // ausente só vale com o chefe da 2031 (pinDispensado)
 });
 
 // GET /tabela/api/upas/restrictions — restrições vigentes agora

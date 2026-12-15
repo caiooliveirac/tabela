@@ -209,6 +209,9 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
+  getPinDispensado: () =>
+    request<{ dispensado: boolean }>("/chefia/pin").then((r) => r.dispensado),
+
   removeChefia: (id: number, removidoPor: string, pin: string) =>
     request<ChefiaAlert>(`/chefia/${id}`, {
       method: "DELETE",

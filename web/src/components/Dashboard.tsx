@@ -12,7 +12,7 @@ import { generateTutorialData, type TutorialDataResult } from "../lib/tutorialDa
 import { useHospitals } from "../hooks/useHospitals";
 import { useCreateCase, useRemoveCase, useUpdateCase } from "../hooks/useCases";
 import { useIntel, useCreateIntel, useRemoveIntel } from "../hooks/useIntel";
-import { useChefia, useCreateChefia, useRemoveChefia, useUpdateChefia } from "../hooks/useChefia";
+import { useChefia, useCreateChefia, useRemoveChefia, useUpdateChefia, usePinDispensado } from "../hooks/useChefia";
 import HospitalCard from "./HospitalCard";
 import OperatorGate from "./OperatorGate";
 import NewCaseModal, { type CaseFormInput } from "./NewCaseModal";
@@ -121,6 +121,7 @@ export default function Dashboard() {
   const { data: hospitalsData, isLoading, error } = useHospitals();
   const { data: allIntel = [] } = useIntel();
   const { data: chefiaAlerts = [] } = useChefia();
+  const semPin = usePinDispensado(); // chefe na Mesa da 2031: sem PIN
   const createCase = useCreateCase();
   const updateCase = useUpdateCase();
   const removeCase = useRemoveCase();
@@ -371,6 +372,17 @@ export default function Dashboard() {
       setPinBusy(false);
     }
   };
+
+  // Chefe na Mesa da 2031: executa direto, sem abrir o diálogo do PIN. Se a API
+  // recusar (erro), o diálogo aparece com a mensagem.
+  const semPinDisparado = useRef<unknown>(null);
+  useEffect(() => {
+    if (!semPin || !pinAction || pinBusy || pinError) return;
+    if (semPinDisparado.current === pinAction) return;
+    semPinDisparado.current = pinAction;
+    void submitPin("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [semPin, pinAction, pinBusy, pinError]);
 
   const handleSubmitCase = (data: CaseFormInput) => {
     if (!op.trim()) return;
@@ -1228,7 +1240,7 @@ export default function Dashboard() {
         />
       )}
 
-      {pinAction && (
+      {pinAction && (!semPin || pinError) && (
         <PinDialog
           detail={pinAction.detail}
           initialPin={chefiaPinCache.current}

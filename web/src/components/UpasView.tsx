@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { flushSync } from "react-dom";
 import type { UpaRestriction } from "../lib/types";
 import { useUpaRestrictions, useRestrictUpa, useLiberateUpa } from "../hooks/useUpaRestrictions";
+import { usePinDispensado } from "../hooks/useChefia";
 import UpaRestrictionModal from "./UpaRestrictionModal";
 import PinDialog from "./PinDialog";
 import { foraDoPlantao, semSessao, sessaoExpirada } from "../api/client";
@@ -458,6 +459,7 @@ export default function UpasView({ operador = "" }: { operador?: string }) {
   const { data: restrictions = [] } = useUpaRestrictions();
   const restrictUpa = useRestrictUpa();
   const liberateUpa = useLiberateUpa();
+  const semPin = usePinDispensado(); // chefe na Mesa da 2031: sem PIN
   const [restrTarget, setRestrTarget] = useState<{ unitKey: string; unitName: string } | null>(null);
   // Ação aguardando PIN (o modal de prazo fecha e o PinDialog assume).
   const [pinAction, setPinAction] = useState<
@@ -513,6 +515,16 @@ export default function UpasView({ operador = "" }: { operador?: string }) {
       setPinBusy(false);
     }
   };
+
+  // Chefe na Mesa da 2031: executa direto; se a API recusar, o diálogo aparece.
+  const semPinDisparado = useRef<unknown>(null);
+  useEffect(() => {
+    if (!semPin || !pinAction || pinBusy || pinError) return;
+    if (semPinDisparado.current === pinAction) return;
+    semPinDisparado.current = pinAction;
+    void submitPin("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [semPin, pinAction, pinBusy, pinError]);
 
   const load = useCallback(async () => {
     try {
@@ -919,7 +931,7 @@ export default function UpasView({ operador = "" }: { operador?: string }) {
         </div>
       )}
 
-      {pinAction && (
+      {pinAction && (!semPin || pinError) && (
         <PinDialog
           subtitle="Restringir ou liberar uma UPA exige o PIN da chefia."
           detail={pinAction.detail}

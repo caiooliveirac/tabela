@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "../index.js";
 import { chefiaAlerts } from "../db/schema.js";
 import { broadcast } from "../ws/handler.js";
-import { enforceChefiaPin, realName } from "../lib/chefiaGuard.js";
+import { enforceChefiaPin, pinDispensado, realName } from "../lib/chefiaGuard.js";
 
 const router = Router();
 
@@ -16,12 +16,18 @@ const createChefiaSchema = z.object({
 const updateChefiaSchema = z.object({
     mensagem: z.string().min(1, "Mensagem obrigatória"),
     autor: realName("Nome"),
-    pin: z.string().min(1, "PIN obrigatório"),
+    pin: z.string().optional(), // ausente só vale com o chefe da 2031 (pinDispensado)
 });
 
 const removeChefiaSchema = z.object({
     removidoPor: realName("Operador"),
-    pin: z.string().min(1, "PIN obrigatório"),
+    pin: z.string().optional(), // ausente só vale com o chefe da 2031 (pinDispensado)
+});
+
+// GET /api/chefia/pin — a tela pula o PIN para o chefe na Mesa da 2031
+router.get("/pin", (req: Request, res: Response) => {
+    res.set("Cache-Control", "no-store");
+    res.json({ dispensado: pinDispensado(req) });
 });
 
 // GET /api/chefia — todos os alertas ativos
