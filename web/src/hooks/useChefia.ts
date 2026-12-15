@@ -10,6 +10,18 @@ export function useChefia() {
     });
 }
 
+/** Chefe na Mesa da 2031: a API dispensa o PIN (o porteiro diz, o nginx repassa). */
+export function usePinDispensado(): boolean {
+    const { data } = useQuery({
+        queryKey: ["chefia-pin-dispensado"],
+        queryFn: api.getPinDispensado,
+        staleTime: 60_000,
+        refetchInterval: 60_000,
+        retry: false,
+    });
+    return data === true;
+}
+
 export function useCreateChefia() {
     const queryClient = useQueryClient();
     return useMutation({
