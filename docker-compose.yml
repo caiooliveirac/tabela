@@ -32,6 +32,9 @@ services:
       CHEFIA_PIN: ${CHEFIA_PIN:-}
       # PIN anterior — mantenha preenchido durante a janela de rotação, depois esvazie.
       CHEFIA_PIN_PREV: ${CHEFIA_PIN_PREV:-}
+      # IPs com vários PCs (Central): bloqueio de PIN progressivo, nunca permanente.
+      # "ip=nome,ip=nome" — semeia chefia_ips_corporativos no boot (repo público: IP fica no .env).
+      CHEFIA_IPS_CORPORATIVOS: ${CHEFIA_IPS_CORPORATIVOS:-}
       # Alerta de bloqueio de IP vai para o privado do admin (mesmo bot do notifier).
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_ADMIN_CHAT_ID: ${TELEGRAM_ADMIN_CHAT_ID:-}
