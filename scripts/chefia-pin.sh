@@ -7,7 +7,10 @@
 #   ./scripts/chefia-pin.sh reset         # novo PIN e APAGA os antigos, avisa admin
 #   ./scripts/chefia-pin.sh show          # mostra os PINs válidos
 #   ./scripts/chefia-pin.sh list-blocks   # lista IPs bloqueados
-#   ./scripts/chefia-pin.sh unblock <ip>  # desbloqueia um IP
+#   ./scripts/chefia-pin.sh unblock <ip>  # desbloqueia um IP (e zera a escada)
+#   ./scripts/chefia-pin.sh corp-list     # IPs corporativos (bloqueio progressivo, nunca permanente)
+#   ./scripts/chefia-pin.sh corp-add <ip> [nome]
+#   ./scripts/chefia-pin.sh corp-rm <ip>
 # ═══════════════════════════════════════════════════════════════
 set -euo pipefail
 cd "$(dirname "$0")/.."   # raiz do repo (~/tabela)
@@ -49,13 +52,30 @@ case "$cmd" in
     psql_show "SELECT pin, created_at FROM chefia_pins ORDER BY created_at DESC;"
     ;;
   list-blocks)
-    psql_show "SELECT ip, blocked_at, attempts FROM chefia_pin_blocks ORDER BY blocked_at DESC;"
+    psql_show "SELECT ip, blocked_at, attempts, COALESCE(to_char(ate AT TIME ZONE 'America/Bahia','DD/MM HH24:MI'),'permanente') AS ate, nivel FROM chefia_pin_blocks WHERE ate IS NULL OR ate > now() ORDER BY blocked_at DESC;"
+    ;;
+  corp-list)
+    psql_show "SELECT ip, nome, created_at FROM chefia_ips_corporativos ORDER BY created_at;"
+    ;;
+  corp-add)
+    ip="${2:?uso: ./scripts/chefia-pin.sh corp-add <ip> [nome]}"; nome="${3:-}"
+    [[ "$ip" =~ ^[0-9a-fA-F:.]+$ ]] || { echo "IP inválido: $ip"; exit 1; }
+    nome="$(printf '%s' "$nome" | tr -d "'\\\\")"
+    psql_val "INSERT INTO chefia_ips_corporativos (ip, nome) VALUES ('${ip}', '${nome}') ON CONFLICT (ip) DO UPDATE SET nome = EXCLUDED.nome;" >/dev/null
+    echo "IP $ip agora é corporativo: bloqueio progressivo (1 h, 4 h, 12 h, 24 h…), nunca permanente."
+    ;;
+  corp-rm)
+    ip="${2:?uso: ./scripts/chefia-pin.sh corp-rm <ip>}"
+    [[ "$ip" =~ ^[0-9a-fA-F:.]+$ ]] || { echo "IP inválido: $ip"; exit 1; }
+    psql_val "DELETE FROM chefia_ips_corporativos WHERE ip = '${ip}';" >/dev/null
+    echo "IP $ip saiu da lista corporativa."
     ;;
   unblock)
     ip="${2:?uso: ./scripts/chefia-pin.sh unblock <ip>}"
+    [[ "$ip" =~ ^[0-9a-fA-F:.]+$ ]] || { echo "IP inválido: $ip"; exit 1; }
     psql_val "DELETE FROM chefia_pin_blocks WHERE ip = '${ip}';" >/dev/null
     echo "IP $ip desbloqueado."
     ;;
   *)
-    echo "uso: ./scripts/chefia-pin.sh {rotate|reset|show|list-blocks|unblock <ip>}"; exit 1;;
+    echo "uso: ./scripts/chefia-pin.sh {rotate|reset|show|list-blocks|unblock <ip>|corp-list|corp-add <ip> [nome]|corp-rm <ip>}"; exit 1;;
 esac

@@ -10,10 +10,11 @@ import { z } from "zod";
 import {
     chefiaPinConfigured,
     verifyChefiaPin,
-    isBlocked,
+    bloqueioAtivo,
     registerPinFailure,
     registerPinSuccess,
 } from "./chefiaPin.js";
+import { mensagemBloqueio } from "./chefiaBloqueio.js";
 
 export function clientIp(req: Request): string {
     return req.ip || req.socket.remoteAddress || "unknown";
@@ -36,11 +37,11 @@ export async function enforceChefiaPin(req: Request, res: Response, pin: string 
     if (pinDispensado(req)) return true;
     const ip = clientIp(req);
 
-    // IP bloqueado de vez (5 erros em curto espaço) — nem tenta validar.
-    if (await isBlocked(ip)) {
-        res.status(403).json({
-            error: "Este dispositivo foi bloqueado por tentativas de PIN. Contate o administrador.",
-        });
+    // IP bloqueado (5 erros em curto espaço) — nem tenta validar. Corporativo
+    // é temporário e a mensagem diz quando volta; comum é permanente.
+    const bloqueio = await bloqueioAtivo(ip);
+    if (bloqueio) {
+        res.status(403).json({ error: mensagemBloqueio(bloqueio.ate) });
         return false;
     }
 
@@ -57,7 +58,7 @@ export async function enforceChefiaPin(req: Request, res: Response, pin: string 
         return false;
     }
 
-    registerPinSuccess(ip);
+    await registerPinSuccess(ip);
     return true;
 }
 

@@ -1,5 +1,13 @@
 # Changelog — Painel de Vagas SAMU Salvador
 
+## Sessão 18/12/2026 — PIN da chefia: bloqueio progressivo na Central
+
+A Central inteira sai por um IP só. Em 15/12, 5 PINs errados num PC bloquearam esse IP para sempre, e o PIN parou de funcionar para todos os chefes (só o chefe da 2031, que não digita PIN, seguia mexendo).
+
+- **Lista de IPs corporativos** (`chefia_ips_corporativos`, criada no boot; semeada de `CHEFIA_IPS_CORPORATIVOS` no `.env`, já que o repo é público; `scripts/chefia-pin.sh corp-add|corp-rm|corp-list`).
+- **Bloqueio progressivo** para esses IPs (`api/src/lib/chefiaBloqueio.ts`): 1 h, 4 h, 12 h, 24 h, 48 h, 96 h, 7 dias no máximo; nunca permanente. PIN certo zera a escada; 7 dias sem bloqueio também. IP comum continua com bloqueio permanente.
+- A tela diz a regra e a hora em que o PIN volta; `/bloqueados` no bot mostra prazo e degrau. `chefia_pin_blocks` ganha `ate` e `nivel` (colunas novas, nada apagado).
+
 ## Sessão 28/09/2026 — Tabela só de plantão
 
 O plantoes passou a recusar a Tabela para conta fora do plantão (portão de turno, plantoes docs/monitor-acessos.md): o porteiro responde 403.

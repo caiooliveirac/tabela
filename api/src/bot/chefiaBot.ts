@@ -27,6 +27,7 @@
 // app e usa webhook — ver docs/upa-restricoes.md.)
 // ═══════════════════════════════════════════════════════════════
 import { resetPin, listBlocks, unblock } from "../lib/chefiaPin.js";
+import { horaDeSalvador } from "../lib/chefiaBloqueio.js";
 import { buildDestinosReply, destinosHelp } from "../lib/destinosBot.js";
 import { parsePeriodo } from "../lib/periodo.js";
 import { loadDestinosData } from "../services/metrics.js";
@@ -92,7 +93,8 @@ async function showBlocks(): Promise<void> {
     }
     const lines = list.map((b, i) => {
         const quando = new Date(b.blocked_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
-        return `${i + 1}. <code>${b.ip}</code> — ${quando} (${b.attempts} erros)`;
+        const prazo = b.ate ? `volta ${horaDeSalvador(new Date(b.ate))}, degrau ${b.nivel}` : "permanente";
+        return `${i + 1}. <code>${b.ip}</code> — ${quando} (${b.attempts} erros; ${prazo})`;
     });
     const buttons = list.map((b, i) => ({ text: String(i + 1), callback_data: `ub:${b.ip}` }));
     const rows: Array<Array<{ text: string; callback_data: string }>> = [];

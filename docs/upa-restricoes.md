@@ -95,7 +95,13 @@ fuso de Salvador (`"hoje 19:00"`), para que painel e bots falem exatamente a
 mesma frase.
 
 O PIN é o mesmo dos alertas de chefia, com o mesmo rate limit e bloqueio de IP
-(`api/src/lib/chefiaGuard.ts`).
+(`api/src/lib/chefiaGuard.ts`). 5 erros em 5 min bloqueiam o IP: para sempre se
+for um IP comum; se o IP estiver em `chefia_ips_corporativos` (vários PCs atrás
+de um endereço só, como a Central), o bloqueio é progressivo — 1 h, 4 h, 12 h,
+24 h, 48 h, 96 h e 7 dias no máximo — e a tela diz a hora em que volta. PIN certo
+zera a escada; 7 dias sem bloqueio também (`api/src/lib/chefiaBloqueio.ts`).
+Lista: `CHEFIA_IPS_CORPORATIVOS` no `.env` (semeada no boot) ou
+`scripts/chefia-pin.sh corp-add|corp-rm|corp-list`.
 
 ## Variáveis de ambiente
 
