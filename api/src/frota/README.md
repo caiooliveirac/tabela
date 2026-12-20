@@ -463,3 +463,7 @@ Para o coordenador saber de quem cobrar, cada viatura do painel traz
 
 Aparece no balão do mapa e na tabela "Ambulâncias em hospital ou UPA agora";
 o Workspace (samu-workspace) mostra na lista e no detalhe da aba Frota.
+
+### Conferência do banco de horas
+
+`POST /frota/conferir-banco-horas`, autenticado pelo token de serviço do Plantões (`PLANTOES_TOKEN`), recebe até 100 consultas de protocolo, viatura e intervalo. Retorna apenas se houve correspondência única no histórico e, quando disponível, a primeira entrada observada no raio de 150 m da própria base após a última observação da ocorrência, desde que exista uma posição anterior fora do raio. Não retorna dados clínicos; ausência ou ambiguidade não prova inexistência. O GPS tem retenção de cinco dias e a evidência não identifica quem estava na viatura. A consulta não altera saldo nem confirma saída.

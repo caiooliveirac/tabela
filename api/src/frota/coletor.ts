@@ -1,3 +1,4 @@
+import { chegadaBaseDepoisDaOcorrencia } from "./conferencia-banco.js";
 // ═══════════════════════════════════════════════════════════════
 // Coletor da frota: a cada 2 min lê as posições do SAMU+, atualiza as
 // permanências nos hospitais e UPAs e grava abertura/fechamento no banco.
@@ -1675,4 +1676,38 @@ export async function retencaoFrota(de: Date, ate: Date, agora = new Date()): Pr
             agora,
         ),
     };
+}
+
+/** Evidência limitada ao protocolo, viatura e janela; ausência nunca prova inexistência. */
+export async function conferirOcorrenciasBanco(pedidos: { id: string; viatura: string; numero: string; inicio: string; fim: string }[]) {
+    const resultados = [];
+    for (const p of pedidos) {
+        const linhas = await consultar(sql`
+            SELECT chave, protocolo, abertura, primeira_vez, ultima_vez
+            FROM frota_ocorrencias
+            WHERE split_part(protocolo, '@', 1) = ${p.numero}
+              AND primeira_vez <= ${p.fim}::timestamptz + interval '2 hours'
+              AND ultima_vez >= ${p.inicio}::timestamptz
+            LIMIT 100`);
+        const codigo = p.viatura.replace(/[^a-z0-9]/gi, '').toUpperCase();
+        const achadas = linhas.filter(r => descreverChave(String(r.chave)).nome.replace(/[^a-z0-9]/gi, '').toUpperCase() === codigo);
+        if (achadas.length !== 1) { resultados.push({ id: p.id, encontrada: false, chegadaBase: null }); continue; }
+        const o = achadas[0];
+        const cadastro = CATALOGO.find(c => c.codigo === codigo);
+        const base = cadastro && COORDENADAS_BASES[cadastro.base];
+        let chegadaBase: string | null = null;
+        if (base) {
+            const pontos = await consultar(sql`
+                SELECT em, lat, lng FROM frota_posicoes
+                WHERE chave = ${String(o.chave)} AND em >= ${new Date(o.primeira_vez as string).toISOString()}::timestamptz
+                  AND em <= ${p.fim}::timestamptz + interval '2 hours'
+                ORDER BY em LIMIT 4000`);
+            chegadaBase = chegadaBaseDepoisDaOcorrencia(
+                pontos.map(ponto => ({ em: new Date(ponto.em as string), lat: Number(ponto.lat), lng: Number(ponto.lng) })),
+                base, new Date(o.ultima_vez as string),
+            );
+        }
+        resultados.push({ id: p.id, encontrada: true, chegadaBase });
+    }
+    return resultados;
 }

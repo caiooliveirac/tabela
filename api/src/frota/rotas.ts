@@ -3,7 +3,7 @@ import { Router, type Response } from "express";
 import { z } from "zod";
 import {
     adesaoDenuncias, alertasRecentes, balancoPlantao, cobrancasPendentes, ativarViatura, desativarViatura, detalheViatura, diagnostico, encerrarAtivacao, listarAtivacoes, historicoFrota, informarMotivo, linhaDoTempo, listarDesativacoes, painelAtual, reativarViatura, retencaoFrota,
-    ocorrenciasPorViatura, registrarOcorrencias,
+    ocorrenciasPorViatura, registrarOcorrencias, conferirOcorrenciasBanco,
 } from "./coletor.js";
 import { ErroDesativacao, esquemaDesativar, esquemaMotivo, esquemaReativar } from "./desativacoes.js";
 import { ErroAtivacao, esquemaAtivar, esquemaEncerrar } from "./ativacoes.js";
@@ -157,6 +157,26 @@ router.post("/ocorrencias", async (req, res) => {
         return;
     }
     res.json(await registrarOcorrencias(envio.data));
+});
+
+// Consulta restrita ao Plantões: somente evidências operacionais, sem dados clínicos.
+router.post("/conferir-banco-horas", async (req, res) => {
+    const esperado = Buffer.from(process.env.PLANTOES_TOKEN || "");
+    const recebido = Buffer.from(String(req.headers["x-plantoes-token"] ?? ""));
+    if (!esperado.length) { res.status(503).json({ error: "integração indisponível" }); return; }
+    if (esperado.length !== recebido.length || !timingSafeEqual(esperado, recebido)) {
+        res.status(401).json({ error: "token inválido" }); return;
+    }
+    const esquema = z.array(z.object({
+        id: z.string().max(80), viatura: z.string().regex(/^[A-Za-z0-9 -]{2,20}$/),
+        numero: z.string().regex(/^\d{1,20}$/), inicio: z.string().datetime(), fim: z.string().datetime(),
+    })).max(100);
+    const dados = esquema.safeParse(req.body);
+    if (!dados.success || dados.data.some(x => Date.parse(x.fim) <= Date.parse(x.inicio) || Date.parse(x.fim) - Date.parse(x.inicio) > 48 * 3600000)) {
+        res.status(400).json({ error: "consulta inválida" }); return;
+    }
+    try { res.json(await conferirOcorrenciasBanco(dados.data)); }
+    catch (e) { console.error("[frota] conferência banco:", (e as Error).message); res.status(503).json({ error: "conferência indisponível" }); }
 });
 
 // Paradas em hospital das últimas N horas (1–72, padrão 12) — linha do tempo.
