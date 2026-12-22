@@ -221,7 +221,7 @@ export function textoFimForaDaCerca(nome: string, saiuEm: Date, fim: FimForaDaCe
 }
 
 // ── Cobrança da denúncia no grupo SAMU-Salvador (WhatsApp, pelo Tom) ──
-// USA 40+ min no hospital sem notificação no Acolhimentos: o médico da
+// USA 1h20+ no hospital sem notificação no Acolhimentos: o médico da
 // viatura é chamado pelo nome para registrar a retenção no app.
 // Formatação do WhatsApp (*negrito*), não HTML.
 

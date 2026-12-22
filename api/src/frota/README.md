@@ -367,7 +367,8 @@ a busca começa 2 h antes da parada aberta mais antiga fora da base
 
 ## Cobrança da denúncia no grupo SAMU-Salvador (`cobrancasPendentes`)
 
-USA parada 40+ min em hospital (não UPA, não a própria base) **sem
+USA parada **1h20 ou mais** (`COBRANCA_MIN`, desde 22/12/2026; antes 40 min)
+em hospital (não UPA, não a própria base) **sem
 notificação casada no Acolhimentos** — o mesmo `semNotificacao` da linha do
 tempo. `GET /tabela/api/frota/cobrancas` devolve cada uma com o médico e o
 texto pronto ("Dr(a). *Fulano*, por favor abra o aplicativo e registre a
@@ -387,6 +388,9 @@ retenção", link do app), em formatação do WhatsApp.
   (Telegram, 01/10/2026), sem uso.
 
 ## Balanço da virada (`balancoPlantao`, `GET /frota/balanco`)
+
+**Desligado no Tom desde 22/12/2026** (`TOM_CRON_BALANCO=` vazio no `.env` dele):
+no grupo, só a cobrança de 1h20. A rota segue no ar.
 
 Às 07h e às 19h o Tom busca e manda ao grupo SAMU-Salvador: viaturas (USA e
 USB) 40+ min paradas em hospital (não UPA, não a própria base) nas últimas

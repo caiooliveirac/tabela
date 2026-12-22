@@ -24,6 +24,18 @@ export const PARADO_M = 50;
 export const JANELA_CHEGADA_MIN = 20;
 /** Parada no hospital que vira alerta. */
 export const ALERTA_MIN = 40;
+
+/**
+ * A cobrança no grupo SAMU-Salvador só sai com 1h20 de parada sem notificação
+ * no Acolhimentos (22/12/2026; antes saía aos 40 min). O resto do painel
+ * (linha do tempo, adesão, retenção) segue em ALERTA_MIN.
+ */
+export const COBRANCA_MIN = 80;
+
+/** A parada já é caso de cobrança no grupo? */
+export function deveCobrar(p: { aberta: boolean; semNotificacao: boolean; minutos: number }): boolean {
+    return p.aberta && p.semNotificacao && p.minutos >= COBRANCA_MIN;
+}
 /** Posição até 15 min: verde. Até 60 min: âmbar. Mais velha: fora do mapa. */
 export const RECENTE_MIN = 15;
 export const MAPA_MIN = 60;

@@ -18,7 +18,7 @@ import { db } from "../index.js";
 import { atrasoDaViradaH, CATALOGO, COORDENADAS_BASES, DESATIVADAS_ATE_SEGUNDA_ORDEM, MOTOS, numeroNoLimite } from "./catalogo.js";
 import { LOCAIS_FROTA, NO_ACOLHIMENTOS, type HospitalFrota, type PontoAprendido } from "./hospitais.js";
 import {
-    ALERTA_MIN, APRENDE_RAIO_M, aprenderPontos, avancarPermanencias, distanciaLocal, distanciaM, duracaoMin, ehMoto, RAIO_SAIDA_M,
+    ALERTA_MIN, APRENDE_RAIO_M, aprenderPontos, avancarPermanencias, deveCobrar, distanciaLocal, distanciaM, duracaoMin, ehMoto, RAIO_SAIDA_M,
     type Evidencia, type Fechamento, type Permanencia,
 } from "./regras.js";
 import {
@@ -1081,7 +1081,7 @@ export async function linhaDoTempo(horas: number): Promise<{
 }
 
 /**
- * Cobrança da denúncia: USA presa 40+ min em hospital sem notificação no
+ * Cobrança da denúncia: USA presa 1h20 ou mais (COBRANCA_MIN) em hospital sem notificação no
  * Acolhimentos, com o médico da viatura (Plantões) e o texto pronto para o
  * WhatsApp. Quem entrega é o Tom (secretário), no grupo SAMU-Salvador: ele
  * busca isto e manda cada `id` (a parada) uma vez só.
@@ -1093,7 +1093,7 @@ export async function cobrancasPendentes(): Promise<{
     if (!acolhimentosLigado()) throw new Error("Acolhimentos desligado (sem ACOLHIMENTOS_TOKEN)");
     const t = await linhaDoTempo(1);
     if (t.acolhimentos.erro) throw new Error(t.acolhimentos.erro);
-    const presas = t.paradas.filter((p) => p.aberta && p.semNotificacao);
+    const presas = t.paradas.filter(deveCobrar);
     if (!presas.length) return [];
     // Plantões fora do ar: a cobrança sai assim mesmo, chamando "médico(a) da SM01".
     const medicos = await medicosPorBase().catch(() => new Map<string, string>());

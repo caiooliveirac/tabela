@@ -104,3 +104,12 @@ test("saiu da cerca: hospital, hora, status de chegada, ocorrência, distância 
     assert.match(textoFimForaDaCerca("SM01", d("04:52"), { tipo: "voltou", hospitalNome: "HGE", em: d("05:10").toISOString() }, agora)!, /entrou no <b>HGE<\/b> às 05:10/);
     assert.equal(textoFimForaDaCerca("SM01", d("04:52"), { tipo: "encerrado" }, agora), null);
 });
+
+test("cobrança só com 1h20 de parada aberta e sem notificação", async () => {
+    const { deveCobrar } = await import("./regras.js");
+    const p = { aberta: true, semNotificacao: true, minutos: 80 };
+    assert.equal(deveCobrar(p), true);
+    assert.equal(deveCobrar({ ...p, minutos: 79 }), false);
+    assert.equal(deveCobrar({ ...p, semNotificacao: false }), false);
+    assert.equal(deveCobrar({ ...p, aberta: false }), false);
+});
