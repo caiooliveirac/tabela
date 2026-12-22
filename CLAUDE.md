@@ -79,7 +79,7 @@ grupo `TELEGRAM_FROTA_CHAT_ID`, não ao dos reguladores. Numeral acima de 74
 informada no painel sai dos avisos; o Huddle do SAMU lê
 `/frota/desativacoes` pela rede Docker. A mesma lista recebe o que a chefia
 desativa no Relatório (repo `relatorio` posta) e na Mesa operacional (o
-coletor lê do plantoes); de fora pode vir sem motivo, e o painel cobra. USA presa 40+ min sem registro no
+coletor lê do plantoes); de fora pode vir sem motivo, e o painel cobra. USA presa 1h20+ sem registro no
 Acolhimentos: `GET /frota/cobrancas` (médico do Plantões + texto); o Tom
 (WhatsApp) entrega no grupo SAMU-Salvador.
 
